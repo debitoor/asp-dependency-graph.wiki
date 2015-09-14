@@ -56,3 +56,13 @@ UNWIND files + aspFunctions AS caller
 MATCH (caller)-[:CALLS]->(dotnet:ASPClientFunction)
 RETURN EXTRACT(f IN files|f.path) AS `included files`, EXTRACT(f IN aspFunctions|f.name) AS `asp functions`, EXTRACT(d IN collect(distinct dotnet)|d.name) AS `ASPClient calls`
 ```
+
+## Functions which only calls `ASPClientFunction`s
+
+```cypher
+MATCH (file:File)-[:DEFINES]->(caller:ASPCallable)-[acCalls:CALLS]->(fn:ASPClientFunction)
+WHERE NOT (caller)-[:CALLS]->(:ASPCallable)
+MATCH (caller)<-[calls:CALLS]-()
+RETURN DISTINCT caller.name as fn, file.path as file, COUNT(calls) as `refs to fn`, COUNT(DISTINCT acCalls) as `ASPClient calls`
+ORDER BY `refs to fn` ASC
+```
